@@ -103,5 +103,21 @@
 <script src="js/kc-focus.js"></script>
 <script src="js/kc-scene.js"></script>
 <script src="js/kc-app.js"></script>
+
+<div id="kc-small-note" style="max-width:520px;margin:16px auto 32px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,0.88);box-shadow:0 6px 20px rgba(31,41,55,0.07);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:12.5px;line-height:1.6;color:#1f2937;text-align:center;">
+  <div style="margin-bottom:10px;">
+    <strong>网页预览版说明</strong>：在桌面开一扇浪漫的破次元之窗，连接关心的人、共同学习与知识查询；可自己接入 API Key 使用完整 AI 辅助，回答可追溯知乎搜索与数据。完整桌面体验请下载对应安装包：
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+    <a href="./WithMe_0.3.6_universal.dmg" download style="padding:8px 14px;border-radius:10px;background:#111827;color:#fff;text-decoration:none;font-weight:600;font-size:12px;">苹果安装</a>
+    <a href="./WithMe_0.3.6_x64_en-US.msi" download style="padding:8px 14px;border-radius:10px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;font-size:12px;">Win 安装</a>
+    <button type="button" onclick="var t=document.getElementById('kc-tip');t.style.display=t.style.display==='none'?'block':'none';" style="padding:8px 14px;border-radius:10px;border:1px solid #d1d5db;background:#fff;color:#111827;font-weight:600;font-size:12px;cursor:pointer;">安装说明</button>
+  </div>
+  <div id="kc-tip" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #e5e7eb;text-align:left;font-size:12px;color:#374151;">
+    <div><strong>苹果 Mac</strong>：提示无法验证开发者/已损坏时，打开 <strong>系统设置 → 隐私与安全性</strong> 点“仍要打开”；若仍损坏，终端执行 <code>xattr -cr /Applications/WithMe.app</code>。</div>
+    <div style="margin-top:4px;"><strong>Windows</strong>：弹“Windows 已保护你的电脑”时，点 <strong>“更多信息” → “仍要运行”</strong>。</div>
+  </div>
+</div>
+
 </body>
 </html>
