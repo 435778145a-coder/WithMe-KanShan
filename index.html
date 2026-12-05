@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开窗 · 一起养一只看山</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="css/kc.css">
+</head>
+<body>
+<canvas id="home-amb"></canvas>
+
+<!-- 网页版主页 -->
+<main id="home" class="kc-home hidden">
+  <h1>开窗</h1>
+  <p class="sub">在屏幕上开一扇窗，和远方的 TA 共用一间小房间</p>
+  <div class="pv" id="h-pv"></div>
+  <p class="kc-home-st" id="h-st"></p>
+  <button class="open" id="h-open">开 窗</button>
+  <p class="hint" id="h-hint">点一下，一扇小窗会浮在你的桌面上，切到别的软件也看得见。<br>请让这个网页一直开着，关掉它，窗户也会关上。</p>
+</main>
+
+<!-- 桌面版：整个窗口就是这扇窗 -->
+<div id="win" class="hidden"></div>
+
+<!-- 一扇窗的样子 -->
+<template id="tpl-scene">
+<div class="kc-scene">
+  <div class="kc-stage" data-hit>
+    <div class="kc-frame"></div><div class="kc-lip"></div>
+    <div class="kc-room dest-room">
+      <!-- 我们的房间：左边是我，右边是 TA -->
+      <div class="kc-place room">
+        <div class="kc-half me" data-t="day"><img class="bg day" alt=""><img class="bg night" alt=""></div>
+        <div class="kc-half ta" data-t="day"><img class="bg day" alt=""><img class="bg night" alt=""></div>
+        <div class="kc-hl">
+          <div class="kc-plank"></div>
+          <div class="kc-spot letters" data-hov data-tip="信"><svg class="kc-art env-art" viewBox="0 0 64 46" preserveAspectRatio="xMidYMax meet"><ellipse cx="32" cy="44.6" rx="26" ry="1.6" fill="rgba(70,45,25,.22)"/><g transform="rotate(-5 32 44)"><rect x="6" y="9" width="52" height="35" rx="2.4" fill="#FBF5EA" stroke="rgba(140,108,78,.32)" stroke-width=".8"/><rect x="6.6" y="9.6" width="50.8" height="9" rx="2" fill="rgba(255,255,255,.55)"/><path d="M6.8 10.2 L32 28.6 L57.2 10.2" fill="none" stroke="rgba(150,116,84,.42)" stroke-width="1"/><path d="M6.8 43.3 L25 26.4 M57.2 43.3 L39 26.4" stroke="rgba(150,116,84,.2)" stroke-width=".8"/><circle cx="32" cy="28.2" r="4.4" fill="#C79A66"/><circle cx="31" cy="27.2" r="1.5" fill="rgba(255,242,220,.6)"/></g></svg><span class="badge"></span></div>
+          <div class="kc-spot jar" data-hov data-tip="星光瓶"><svg class="kc-art jar-art" viewBox="0 0 40 56" preserveAspectRatio="xMidYMax meet"><ellipse cx="20" cy="54.8" rx="14" ry="1.5" fill="rgba(70,45,25,.22)"/><circle class="halo" cx="20" cy="35" r="15" fill="rgba(255,206,120,.28)"/><path d="M10 15 Q6.5 17 6.5 23 L6.5 47 Q6.5 54 13 54 L27 54 Q33.5 54 33.5 47 L33.5 23 Q33.5 17 30 15 Z" fill="rgba(255,236,200,.34)" stroke="rgba(255,255,255,.95)" stroke-width="1.2"/><ellipse class="warm" cx="20" cy="40" rx="11" ry="11" fill="rgba(255,205,120,.42)"/><g class="lights"><circle cx="14" cy="42" r="4.4" fill="rgba(255,196,100,.42)"/><circle cx="14" cy="42" r="1.7" fill="#FFF6D6"/><circle cx="23" cy="34" r="3.9" fill="rgba(255,196,100,.42)"/><circle cx="23" cy="34" r="1.5" fill="#FFF6D6"/><circle cx="18" cy="27" r="3.4" fill="rgba(255,196,100,.42)"/><circle cx="18" cy="27" r="1.3" fill="#FFF6D6"/><circle cx="26" cy="46" r="3.9" fill="rgba(255,196,100,.42)"/><circle cx="26" cy="46" r="1.5" fill="#FFF6D6"/><circle cx="12" cy="31" r="3.1" fill="rgba(255,196,100,.42)"/><circle cx="12" cy="31" r="1.2" fill="#FFF6D6"/><circle cx="20" cy="46" r="3.1" fill="rgba(255,196,100,.42)"/><circle cx="20" cy="46" r="1.2" fill="#FFF6D6"/><circle cx="27" cy="27" r="2.9" fill="rgba(255,196,100,.42)"/><circle cx="27" cy="27" r="1.1" fill="#FFF6D6"/><circle cx="16" cy="36" r="2.9" fill="rgba(255,196,100,.42)"/><circle cx="16" cy="36" r="1.1" fill="#FFF6D6"/></g><path d="M10.4 21 Q9.4 32 10.4 47" stroke="rgba(255,255,255,.75)" stroke-width="1.5" fill="none" stroke-linecap="round"/><rect x="9" y="7.5" width="22" height="7.5" rx="2" fill="#C9A47A"/><rect x="9" y="7.5" width="22" height="2.2" rx="1.1" fill="rgba(255,255,255,.28)"/><rect x="9" y="11.6" width="22" height="1.4" fill="#A98459"/><path d="M30.6 12.4 q5.5 2 3.6 9.5" stroke="#B48C60" stroke-width="1" fill="none"/></svg></div>
+        </div>
+        <div class="kc-half-name me"></div><div class="kc-half-name ta"></div>
+      </div>
+      <!-- 小书房 -->
+      <div class="kc-place study"><img class="bg day" alt=""><img class="bg night" alt="">
+        <div class="kc-hl"><div class="kc-spot screen" data-hov data-tip="星空屏 · 我们所有的信"></div><div class="kc-spot books" data-hov data-tip="小知识"><span class="badge"></span></div><div class="kc-spot clock" data-hov data-tip="专注时钟"><svg class="kc-art clock-art" viewBox="0 0 40 44" preserveAspectRatio="xMidYMax meet"><ellipse cx="20" cy="42.8" rx="14" ry="1.4" fill="rgba(70,45,25,.25)"/><path d="M11 39 l-3 3.4 M29 39 l3 3.4" stroke="#9C7652" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="7" r="4.2" fill="#E59A7E"/><circle cx="29" cy="7" r="4.2" fill="#E59A7E"/><circle cx="20" cy="24" r="16.5" fill="#E8A287"/><circle cx="20" cy="24" r="13" fill="#FFF8EE"/><circle class="ring" cx="20" cy="24" r="10.5" fill="none" stroke="#F2A65A" stroke-width="2.4" stroke-linecap="round" transform="rotate(-90 20 24)" stroke-dasharray="66 66" stroke-dashoffset="66"/><path d="M20 24 L20 16.5 M20 24 L25 26.5" stroke="#6B5444" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="24" r="1.4" fill="#6B5444"/><rect x="18.5" y="2.4" width="3" height="5" rx="1.2" fill="#C9A47A"/></svg></div></div>
+      </div>
+      <!-- 屋顶天台：左边按我的时间，右边按 TA 的时间 -->
+      <div class="kc-place roof">
+        <div class="kc-half me" data-t="day"><img class="bg day" alt=""><img class="bg dusk" alt=""><img class="bg night" alt=""></div>
+        <div class="kc-half ta" data-t="day"><img class="bg day" alt=""><img class="bg dusk" alt=""><img class="bg night" alt=""></div>
+        <div class="kc-hl"><div class="kc-spot diary" data-hov data-tip="日记本 · 我们的点点滴滴"><div class="diary"></div><span class="badge"></span></div></div>
+        <div class="kc-half-name me"></div><div class="kc-half-name ta"></div>
+      </div>
+      <!-- 我们的星空：每一封信都是一颗星 -->
+      <div class="kc-place sky"><canvas></canvas><div class="kc-sky-tip"></div></div>
+      <div class="kc-place-tag"></div>
+      <div class="kc-gift" data-hov><div class="g-env"><svg class="kc-art env-art" viewBox="0 0 64 46" preserveAspectRatio="xMidYMax meet"><ellipse cx="32" cy="44.6" rx="26" ry="1.6" fill="rgba(70,45,25,.22)"/><g transform="rotate(-5 32 44)"><rect x="6" y="9" width="52" height="35" rx="2.4" fill="#FBF5EA" stroke="rgba(140,108,78,.32)" stroke-width=".8"/><rect x="6.6" y="9.6" width="50.8" height="9" rx="2" fill="rgba(255,255,255,.55)"/><path d="M6.8 10.2 L32 28.6 L57.2 10.2" fill="none" stroke="rgba(150,116,84,.42)" stroke-width="1"/><path d="M6.8 43.3 L25 26.4 M57.2 43.3 L39 26.4" stroke="rgba(150,116,84,.2)" stroke-width=".8"/><circle cx="32" cy="28.2" r="4.4" fill="#C79A66"/><circle cx="31" cy="27.2" r="1.5" fill="rgba(255,242,220,.6)"/></g></svg></div><div class="g-jar"><svg class="kc-art jar-art" viewBox="0 0 40 56" preserveAspectRatio="xMidYMax meet"><ellipse cx="20" cy="54.8" rx="14" ry="1.5" fill="rgba(70,45,25,.22)"/><circle class="halo" cx="20" cy="35" r="15" fill="rgba(255,206,120,.28)"/><path d="M10 15 Q6.5 17 6.5 23 L6.5 47 Q6.5 54 13 54 L27 54 Q33.5 54 33.5 47 L33.5 23 Q33.5 17 30 15 Z" fill="rgba(255,236,200,.34)" stroke="rgba(255,255,255,.95)" stroke-width="1.2"/><ellipse class="warm" cx="20" cy="40" rx="11" ry="11" fill="rgba(255,205,120,.42)"/><g class="lights"><circle cx="14" cy="42" r="4.4" fill="rgba(255,196,100,.42)"/><circle cx="14" cy="42" r="1.7" fill="#FFF6D6"/><circle cx="23" cy="34" r="3.9" fill="rgba(255,196,100,.42)"/><circle cx="23" cy="34" r="1.5" fill="#FFF6D6"/><circle cx="18" cy="27" r="3.4" fill="rgba(255,196,100,.42)"/><circle cx="18" cy="27" r="1.3" fill="#FFF6D6"/><circle cx="26" cy="46" r="3.9" fill="rgba(255,196,100,.42)"/><circle cx="26" cy="46" r="1.5" fill="#FFF6D6"/><circle cx="12" cy="31" r="3.1" fill="rgba(255,196,100,.42)"/><circle cx="12" cy="31" r="1.2" fill="#FFF6D6"/><circle cx="20" cy="46" r="3.1" fill="rgba(255,196,100,.42)"/><circle cx="20" cy="46" r="1.2" fill="#FFF6D6"/><circle cx="27" cy="27" r="2.9" fill="rgba(255,196,100,.42)"/><circle cx="27" cy="27" r="1.1" fill="#FFF6D6"/><circle cx="16" cy="36" r="2.9" fill="rgba(255,196,100,.42)"/><circle cx="16" cy="36" r="1.1" fill="#FFF6D6"/></g><path d="M10.4 21 Q9.4 32 10.4 47" stroke="rgba(255,255,255,.75)" stroke-width="1.5" fill="none" stroke-linecap="round"/><rect x="9" y="7.5" width="22" height="7.5" rx="2" fill="#C9A47A"/><rect x="9" y="7.5" width="22" height="2.2" rx="1.1" fill="rgba(255,255,255,.28)"/><rect x="9" y="11.6" width="22" height="1.4" fill="#A98459"/><path d="M30.6 12.4 q5.5 2 3.6 9.5" stroke="#B48C60" stroke-width="1" fill="none"/></svg></div></div>
+      <div class="kc-actor" data-hov><img alt=""><div class="kc-bubble"></div><button class="kc-bulb" data-hov data-tip="看山想到一件事">💡</button></div>
+      <button class="kc-think" data-hov data-tip="和看山说说话">💭</button>
+      <div class="kc-ask">
+        <div class="row"><input maxlength="120" placeholder="想问看山什么？（只有你看得到）" autocomplete="off"><button class="go">说</button></div>
+        <div class="chips"><button>TA 那边几点了？</button><button>陪我专注 30 分钟</button><button>想 TA 了</button></div>
+      </div>
+      <div class="kc-depth"></div>
+    </div>
+    <div class="kc-doors">
+      <div class="kc-leaf l" data-hov>
+        <div class="face front"><div class="panel"></div><div class="kc-plate me" data-hov data-tip="门牌 · 设置"><span class="nm"></span><small></small><i class="mail"></i></div><div class="kc-knob" data-hov data-tip="转一转把手"><b></b></div><div class="shade"></div></div>
+        <div class="face back"><div class="panel"></div><div class="shade"></div></div>
+        <div class="edge ev free"></div><div class="edge ev hinge"></div><div class="edge et"></div><div class="edge eb"></div>
+      </div>
+      <div class="kc-leaf r" data-hov>
+        <div class="face front"><div class="panel"></div><div class="kc-plate ta" data-hov data-tip="门牌 · 设置"><span class="nm"></span><small></small><i class="mail"></i></div><div class="kc-knob" data-hov data-tip="转一转把手"><b></b></div><div class="shade"></div></div>
+        <div class="face back"><div class="panel"></div><div class="shade"></div></div>
+        <div class="edge ev free"></div><div class="edge ev hinge"></div><div class="edge et"></div><div class="edge eb"></div>
+      </div>
+    </div>
+    <div class="kc-dial">
+      <button class="kc-gem room" data-dest="room" data-hov data-tip="我们的房间"></button>
+      <button class="kc-gem study" data-dest="study" data-hov data-tip="小书房"></button>
+      <button class="kc-gem sky" data-dest="sky" data-hov data-tip="我们的星空 · 所有的信"></button>
+      <button class="kc-gem roof" data-dest="roof" data-hov data-tip="屋顶天台"></button>
+    </div>
+    <div class="kc-focus me" data-hov data-tip="专注时钟"><i>⏳</i><span></span></div><div class="kc-focus ta" data-hov><i>⏳</i><span></span></div>
+    <button class="kc-light red" data-hov data-tip="关上窗户"></button>
+    <button class="kc-light yellow" data-hov data-tip="让看山躲到角落"></button>
+    <button class="kc-light green" data-hov data-tip="换个大小"></button>
+  </div>
+  <div class="kc-status"><div class="ic"></div><div><div class="t1"></div><div class="t2"></div></div></div>
+  <canvas class="kc-fx"></canvas>
+  <div class="kc-caption"></div>
+  <div class="kc-tip"></div>
+</div>
+</template>
+
+<script src="js/kc-core.js"></script>
+<script src="js/kc-fx.js"></script>
+<script src="js/kc-net.js"></script>
+<script src="js/kc-care.js"></script>
+<script src="js/kc-ai.js"></script>
+<script src="js/kc-mail.js"></script>
+<script src="js/kc-know.js"></script>
+<script src="js/kc-focus.js"></script>
+<script src="js/kc-scene.js"></script>
+<script src="js/kc-app.js"></script>
+</body>
+</html>

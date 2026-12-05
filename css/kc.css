@@ -1,0 +1,601 @@
+/* =====================================================================
+   开窗 · 样式
+   场景比例 142:62：窗框在中间，左右各留出两扇门打开的位置
+   ===================================================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #4C4F5C; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(ellipse at 30% 20%, #F1EEF8 0%, #DCE1EE 45%, #C9D0E2 100%);
+}
+.hidden { display: none !important; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input, textarea, select { font-family: inherit; color: inherit; }
+:root {
+  --ink: #4C4F5C; --soft: #8A8797; --clay: #EFE7E2; --clay2: #E3D8D1; --paper: #FBF7F2;
+  --mine: #F2A65A; --theirs: #7FA7E0; --sky: #B497E8; --accent: #A9A2D6;
+}
+
+/* ========================= 场景 =========================
+   单位：窗洞宽 = 100。窗洞 100 × 45.45（2.2 : 1），窗框四周 4、上沿 6.5（放三个圆点）
+   左右各留 17 给两扇门打开，整个场景 142 × 62 */
+.kc-scene {
+  position: relative; width: 100%; aspect-ratio: 142 / 62; container-type: inline-size;
+  user-select: none; -webkit-user-select: none; font-size: clamp(10px, 1.72cqw, 15px);
+  --px: 0; --py: 0;
+}
+.kc-scene.fading .kc-stage { transition: opacity 1.2s ease, filter 1.2s ease, transform 1.2s ease; }
+.kc-scene.gone .kc-stage { opacity: 0; filter: blur(4px); transform: scale(.97); pointer-events: none; }
+.kc-scene.preview { pointer-events: none; }
+.kc-stage { position: absolute; left: 11.972%; top: 4.839%; width: 76.056%; height: 90.249%; }
+.kc-scene.dim .kc-stage, .kc-scene.dim .kc-status { filter: blur(1.5px) saturate(.85); transition: filter .5s; }
+.kc-stage, .kc-status { transition: filter .5s; }
+
+/* ---------- 窗框：用代码画的软陶窗框，放大缩小边缘都清楚 ---------- */
+.kc-frame {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: 6.5% / 12.5%;
+  background: linear-gradient(172deg, #F8F3EF 0%, #EFE7E1 55%, #E5DBD4 100%);
+  box-shadow: inset 0 .22cqw 0 rgba(255,255,255,.95), inset 0 -.55cqw 1.1cqw rgba(140,110,100,.16), 0 .7cqw 1.8cqw rgba(90,70,80,.20), 0 .15cqw .35cqw rgba(90,70,80,.12);
+}
+.kc-lip { /* 窗洞一圈微微凹进去的边 */
+  position: absolute; left: calc(3.704% - .45cqw); top: calc(11.617% - .45cqw); width: calc(92.593% + .9cqw); height: calc(81.236% + .9cqw);
+  border-radius: 3.6% / 8%; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, #DDD0C8, #EDE4DE); box-shadow: inset 0 .25cqw .5cqw rgba(110,85,80,.25), 0 .12cqw 0 rgba(255,255,255,.9);
+}
+
+/* ---------- 窗洞里：四个地方 ---------- */
+.kc-room {
+  position: absolute; left: 3.704%; top: 11.617%; width: 92.593%; height: 81.236%; z-index: 1; isolation: isolate;
+  overflow: hidden; border-radius: 3% / 6.6%; background: #2b2f45;
+}
+.kc-place { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.kc-room.dest-room .kc-place.room, .kc-room.dest-study .kc-place.study, .kc-room.dest-roof .kc-place.roof, .kc-room.dest-sky .kc-place.sky { opacity: 1; pointer-events: auto; }
+.kc-place img.bg, .kc-half img.bg {
+  position: absolute; inset: -2%; width: 104%; height: 104%; object-fit: cover;
+  transition: opacity 2.5s ease, transform .9s ease-out; transform: translate(calc(var(--px) * -.8%), calc(var(--py) * -.6%));
+}
+.kc-place img.night, .kc-half img.night, .kc-half img.dusk { opacity: 0; }
+.kc-place.night img.night, .kc-half[data-t="night"] img.night, .kc-half[data-t="dusk"] img.dusk { opacity: 1; }
+/* 一人一半：左边是我（按我的时间），右边是 TA（按 TA 的时间），中间柔柔地融在一起 */
+.kc-half { position: absolute; inset: 0; }
+.kc-half.me { }  /* 我这一半铺满整个窗洞，TA 那一半盖在上面、从中间慢慢淡出 —— 这样中间不会透出底色 */
+.kc-half.ta { -webkit-mask-image: linear-gradient(90deg, transparent 43%, #000 57%); mask-image: linear-gradient(90deg, transparent 43%, #000 57%); }
+.kc-half-name { position: absolute; bottom: 4%; z-index: 5; padding: .15em .65em; border-radius: 1em; background: rgba(255,255,255,.62); color: #7A7488;
+  font-size: .72em; pointer-events: none; opacity: 0; transition: opacity .4s; white-space: nowrap; }
+.kc-half-name.me { left: 3%; } .kc-half-name.ta { right: 3%; }
+.kc-scene.hovering .kc-room.dest-room .kc-half-name, .kc-scene.hovering .kc-room.dest-roof .kc-half-name { opacity: 1; }
+.kc-place.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
+.kc-sky-tip {
+  position: absolute; left: 50%; top: 6%; bottom: auto; transform: translateX(-50%) translateY(-4px); max-width: 80%; overflow: hidden; text-overflow: ellipsis; padding: .28em .85em; border-radius: 1em;
+  background: rgba(20,20,50,.45); color: #EDE8FF; font-size: .8em; white-space: nowrap; pointer-events: none; z-index: 3;
+  opacity: 0; transition: opacity .45s ease, transform .45s ease;
+}
+.kc-sky-tip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.kc-room.dest-study .kc-bulb { left: 74%; top: 6%; margin-left: 0; }
+.kc-depth { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 4;
+  box-shadow: inset 0 0 0 1px rgba(120,95,90,.14), inset 0 .9cqw 1.6cqw rgba(60,40,40,.20), inset .6cqw 0 1.4cqw rgba(60,40,40,.12), inset -.6cqw 0 1.4cqw rgba(60,40,40,.12); }
+
+/* ---------- 屋里可以点的东西（信、星光瓶、星空屏、书架、日记本） ---------- */
+.kc-spot { position: absolute; z-index: 4; cursor: pointer; border-radius: 18%; }
+.kc-spot::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,240,200,.55), rgba(255,240,200,0)); opacity: 0; transition: opacity .3s; }
+.kc-spot.hov::before, .kc-spot.glow::before { opacity: 1; }
+.kc-spot.glow::before { animation: kcGlow 1.8s ease-in-out infinite; }
+@keyframes kcGlow { 0%,100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+.kc-spot .badge { position: absolute; right: -14%; top: -14%; min-width: 1.35em; height: 1.35em; padding: 0 .3em; border-radius: .7em; background: #E8625A; color: #fff;
+  font-size: .68em; display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(.4); transition: opacity .3s, transform .3s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
+.kc-spot.has .badge { opacity: 1; transform: scale(1); }
+.kc-spot.hop { animation: kcHop .6s ease; }
+@keyframes kcHop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-14%) scale(1.06); } }
+/* 风格图里没画这些东西时，用代码画一个小架子摆上去 */
+.kc-plank { position: absolute; z-index: 1; height: 1.6%; border-radius: 3px; pointer-events: none; background: linear-gradient(180deg, #D8B994, #BF9B76); box-shadow: 0 .3cqw .5cqw rgba(90,60,40,.25); }
+.kc-spot .env { position: absolute; inset: 14% 4% 8%; border-radius: 6%; background: linear-gradient(170deg, #FFFDF8, #F1E7DA); box-shadow: 0 .2cqw .4cqw rgba(90,60,40,.25); }
+.kc-spot .env::before { content: ''; position: absolute; inset: 0; background: linear-gradient(155deg, transparent 49%, rgba(170,140,110,.4) 50%, transparent 53%), linear-gradient(25deg, transparent 49%, rgba(170,140,110,.4) 50%, transparent 53%); }
+.kc-spot .env::after { content: ''; position: absolute; left: 50%; top: 46%; width: 20%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: #D9534F; }
+.kc-spot .jarobj { position: absolute; inset: 6% 6% 0; }
+.kc-jar-glass, .kc-openjar .glass { position: relative; width: 100%; aspect-ratio: .78; border-radius: 22% 22% 30% 30% / 14% 14% 26% 26%;
+  background: linear-gradient(100deg, rgba(255,255,255,.55), rgba(220,230,255,.25) 40%, rgba(255,255,255,.45)); border: 1.5px solid rgba(255,255,255,.9);
+  box-shadow: inset 0 -6px 10px rgba(180,150,232,.35), 0 3px 8px rgba(80,70,120,.2); overflow: hidden; }
+.kc-jar-lid, .kc-openjar .lid { position: absolute; left: 14%; right: 14%; top: -9%; height: 13%; border-radius: 4px; background: linear-gradient(180deg, #D9BC9A, #C49F7A); z-index: 2; }
+.kc-jar-glass i, .kc-openjar .glass i { position: absolute; width: 14%; aspect-ratio: 1; border-radius: 50%; background: #FFE9A8; box-shadow: 0 0 6px 2px rgba(255,220,130,.8); animation: kcFly 4s ease-in-out infinite; }
+.kc-jar-glass i:nth-child(1), .kc-openjar .glass i:nth-child(1) { left: 20%; top: 55%; animation-delay: -1s; }
+.kc-jar-glass i:nth-child(2), .kc-openjar .glass i:nth-child(2) { left: 58%; top: 38%; animation-delay: -2.4s; background: #E6D6FF; box-shadow: 0 0 6px 2px rgba(200,170,255,.8); }
+.kc-jar-glass i:nth-child(3), .kc-openjar .glass i:nth-child(3) { left: 40%; top: 70%; animation-delay: -.3s; background: #FFD6E6; box-shadow: 0 0 6px 2px rgba(255,170,200,.8); }
+@keyframes kcFly { 0%,100% { transform: translate(0,0); opacity: .9; } 50% { transform: translate(30%, -60%); opacity: .5; } }
+.kc-spot .diary { position: absolute; inset: 0; border-radius: 8% 14% 14% 8%; background: linear-gradient(160deg, #F3B7A7, #D98C7C); box-shadow: 0 .3cqw .6cqw rgba(90,50,40,.3), inset .5cqw 0 0 rgba(255,255,255,.35); }
+.kc-spot .diary::after { content: '日记'; position: absolute; left: 22%; right: 10%; top: 30%; padding: .1em 0; border-radius: 3px; background: #FFF8F0; color: #B66F61; font-size: .55em; text-align: center; }
+
+/* ---------- 看山 ---------- */
+.kc-actor { position: absolute; left: var(--ax, 16%); bottom: -3%; height: 62%; aspect-ratio: 1; transform: translateX(-50%); z-index: 2; cursor: pointer;
+  translate: calc(var(--px) * .5%) 0; transition: left 2.4s linear, translate .9s ease-out, opacity .5s ease, height .6s ease, bottom .6s ease; }
+.kc-actor.instant { transition: none; }
+.kc-actor img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kc-actor.flip img { transform: scaleX(-1); }
+.kc-actor.hidden-actor { opacity: 0; pointer-events: none; }
+.kc-bubble {
+  position: absolute; left: 50%; bottom: 84%; transform: translateX(-50%) translateY(6px) scale(.9); width: max-content; max-width: 17em;
+  padding: .45em .95em; border-radius: 1.1em; background: rgba(255,255,255,.96); color: var(--ink);
+  font-size: 1em; line-height: 1.45; text-align: center; z-index: 6; pointer-events: none;
+  box-shadow: 0 4px 14px rgba(90,80,90,.16); opacity: 0; transition: opacity .3s, transform .35s cubic-bezier(.3,1.6,.5,1);
+}
+.kc-bubble.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+.kc-bubble a { color: #7C6FD0; text-decoration: none; pointer-events: auto; cursor: pointer; border-bottom: 1px dashed #B9B0EA; }
+.kc-bubble.linked { pointer-events: auto; }
+.kc-think, .kc-bulb {
+  position: absolute; z-index: 6; width: 2em; height: 2em; border-radius: 50%; background: rgba(255,255,255,.92);
+  box-shadow: 0 3px 10px rgba(80,70,90,.2); font-size: .95em; opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s; pointer-events: none;
+}
+.kc-think { left: clamp(6%, calc(var(--ax, 26%) + 6%), 88%); top: 26%; transition: left 2.4s linear, opacity .25s, transform .25s; }
+.kc-scene.actor-ta .kc-think { left: clamp(6%, calc(var(--ax, 74%) - 10%), 88%); }
+.kc-bulb { left: 50%; top: -6%; margin-left: -1em; background: rgba(255,250,225,.96); }
+.kc-scene.hovering .kc-think.ok:not(:has(~ .kc-bubble.show)), .kc-bulb.on { opacity: 1; transform: scale(1); pointer-events: auto; }
+.kc-scene:has(.kc-bubble.show) .kc-think { opacity: 0 !important; pointer-events: none !important; }
+.kc-bulb.on { animation: kcBulb 2.2s ease-in-out infinite; box-shadow: 0 0 0 0 rgba(255,220,120,.6), 0 3px 10px rgba(80,70,90,.2); }
+@keyframes kcBulb { 0%,100% { box-shadow: 0 0 0 0 rgba(255,220,120,.55), 0 3px 10px rgba(80,70,90,.2); } 50% { box-shadow: 0 0 0 .5em rgba(255,220,120,0), 0 3px 10px rgba(80,70,90,.2); } }
+.kc-think.hov, .kc-bulb.hov { transform: scale(1.12) !important; }
+.kc-ask {
+  position: absolute; left: 22%; right: 22%; bottom: 4%; z-index: 7; padding: .6em; border-radius: 1em;
+  background: rgba(255,255,255,.94); box-shadow: 0 8px 22px rgba(60,50,80,.22);
+  opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .3s, transform .3s;
+}
+.kc-ask.show { opacity: 1; transform: none; pointer-events: auto; }
+.kc-ask .row { display: flex; gap: .4em; }
+.kc-ask input { flex: 1; min-width: 0; border: 1.5px solid #E4E1EC; border-radius: .8em; padding: .45em .7em; font-size: .95em; background: #fff; }
+.kc-ask input:focus { outline: none; border-color: var(--accent); }
+.kc-ask .go { padding: 0 .9em; border-radius: .8em; background: var(--accent); color: #fff; font-size: .9em; }
+.kc-ask .chips { display: flex; gap: .35em; flex-wrap: wrap; margin-top: .45em; }
+.kc-ask .chips button { font-size: .78em; padding: .25em .7em; border-radius: 1em; background: #F2F0F8; color: #6E6A86; }
+.kc-ask .note { margin-top: .4em; font-size: .7em; color: #A5A2B5; }
+.kc-place-tag { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); z-index: 5; padding: .25em .85em; border-radius: 1em;
+  background: rgba(255,255,255,.78); color: #5F6E8E; font-size: .78em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .6s .3s; }
+.kc-place-tag.show { opacity: 1; }
+
+/* ---------- 三个圆点（画在窗框上沿） ---------- */
+.kc-light {
+  position: absolute; z-index: 9; width: 2.037%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; top: 5.808%;
+  cursor: pointer; transition: transform .2s, box-shadow .2s;
+  box-shadow: inset 0 -.12cqw .2cqw rgba(0,0,0,.12), inset 0 .12cqw .15cqw rgba(255,255,255,.55), 0 .08cqw .15cqw rgba(90,60,60,.25);
+}
+.kc-light::after { content: ''; position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: .62em; line-height: 1; color: rgba(70,40,40,.65); opacity: 0; transition: opacity .2s; }
+.kc-scene.hovering .kc-light::after { opacity: 1; }
+.kc-light.red { left: 5.556%; background: radial-gradient(circle at 40% 35%, #FFB3AA, #EE7468); } .kc-light.red::after { content: '×'; }
+.kc-light.yellow { left: 8.704%; background: radial-gradient(circle at 40% 35%, #FFE3A3, #F2B957); } .kc-light.yellow::after { content: '–'; }
+.kc-light.green { left: 11.852%; background: radial-gradient(circle at 40% 35%, #C9EDB4, #84C46F); } .kc-light.green::after { content: '⤢'; font-size: .5em; }
+.kc-light.hov { transform: translate(-50%, -50%) scale(1.25); }
+.kc-tip {
+  position: absolute; z-index: 20; padding: .25em .6em; border-radius: .6em; background: rgba(76,79,92,.9); color: #fff;
+  font-size: .78em; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s;
+}
+.kc-tip.show { opacity: 1; transform: none; }
+
+/* ---------- 两扇门：左边是我的，右边是 TA 的；门上挂着各自的门牌 ---------- */
+.kc-doors { position: absolute; left: 3.704%; top: 11.617%; width: 92.593%; height: 81.236%; perspective: 240cqw; perspective-origin: 50% 50%; z-index: 3; pointer-events: none; --t: 1.15cqw; }
+.kc-leaf { position: absolute; top: 0; height: 100%; width: 50%; transform-style: preserve-3d; transform: rotateY(0deg); pointer-events: auto; cursor: pointer; }
+.kc-leaf.l { left: 0; transform-origin: 0% 50%; }
+.kc-leaf.r { left: 50%; transform-origin: 100% 50%; }
+.kc-leaf .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.kc-leaf.l .face.front, .kc-leaf.r .face.back { border-radius: 6% .6% .6% 6% / 6.6% .7% .7% 6.6%; }
+.kc-leaf.r .face.front, .kc-leaf.l .face.back { border-radius: .6% 6% 6% .6% / .7% 6.6% 6.6% .7%; }
+.kc-leaf .front { transform: translateZ(calc(var(--t) / 2)); background: linear-gradient(160deg, #F7F1ED 0%, #EEE5E0 55%, #E4D9D3 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.85), inset 0 -8px 16px rgba(120,95,90,.10); }
+.kc-leaf .back { transform: rotateY(180deg) translateZ(calc(var(--t) / 2)); background: linear-gradient(200deg, #F1EAE5 0%, #E6DCD6 60%, #DCD0C9 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), inset 0 -8px 16px rgba(120,95,90,.14); }
+.kc-leaf .panel { position: absolute; inset: 11% 11% 11% 11%; border-radius: 7% / 9%; pointer-events: none;
+  background: linear-gradient(150deg, #FAF6F3, #ECE3DE); box-shadow: inset 0 -3px 6px rgba(120,95,90,.10), 0 2px 3px rgba(255,255,255,.75), 0 -1px 2px rgba(120,95,90,.10); }
+.kc-leaf .edge { position: absolute; background: linear-gradient(180deg, #E8DED8, #D9CCC4); }
+.kc-leaf .edge.ev { top: 1%; height: 98%; width: var(--t); transform: rotateY(90deg); background: linear-gradient(90deg, #DCCFC8, #EDE4DF 45%, #D6C8C0); }
+.kc-leaf.l .edge.ev.free, .kc-leaf.r .edge.ev.hinge { left: calc(100% - var(--t) / 2); }
+.kc-leaf.l .edge.ev.hinge, .kc-leaf.r .edge.ev.free { left: calc(var(--t) / -2); }
+.kc-leaf .edge.et { left: 1%; width: 98%; height: var(--t); top: calc(var(--t) / -2); transform: rotateX(90deg); }
+.kc-leaf .edge.eb { left: 1%; width: 98%; height: var(--t); top: calc(100% - var(--t) / 2); transform: rotateX(-90deg); background: #D3C5BD; }
+.kc-leaf .shade { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(80,60,60,0), rgba(80,60,60,.2)); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+.kc-doors.open .shade, .kc-doors.moving .shade { opacity: 1; }
+.kc-doors.open .kc-leaf.l { transform: rotateY(-100deg); }
+.kc-doors.open .kc-leaf.r { transform: rotateY(100deg); }
+.kc-doors.knock .kc-leaf.l { animation: kcKnockL .42s ease 2; }
+.kc-doors.knock .kc-leaf.r { animation: kcKnockR .42s ease 2; }
+@keyframes kcKnockL { 0%,100% { transform: rotateY(0); } 30% { transform: rotateY(-2.4deg); } 60% { transform: rotateY(.7deg); } }
+@keyframes kcKnockR { 0%,100% { transform: rotateY(0); } 30% { transform: rotateY(2.4deg); } 60% { transform: rotateY(-.7deg); } }
+.kc-doors.open.peek .kc-leaf.l { animation: kcPeekL 2s ease-in-out; }
+.kc-doors.open.peek .kc-leaf.r { animation: kcPeekR 2s ease-in-out; }
+@keyframes kcPeekL { 0%,100% { transform: rotateY(-100deg); } 45%,60% { transform: rotateY(-86deg); } }
+@keyframes kcPeekR { 0%,100% { transform: rotateY(100deg); } 45%,60% { transform: rotateY(86deg); } }
+/* 门牌 */
+.kc-plate { position: absolute; left: 50%; top: 24%; width: 58%; transform: translateX(-50%) translateZ(1px); padding: .35em .3em .4em; border-radius: .45em; text-align: center; cursor: pointer;
+  background: linear-gradient(170deg, #E6C9A6, #D2AE87); color: #6B4E36; box-shadow: 0 .25cqw .5cqw rgba(90,60,40,.3), inset 0 1px 0 rgba(255,255,255,.5);
+  font-family: Georgia, "Songti SC", serif; font-size: .95em; line-height: 1.15; transition: transform .25s; }
+.kc-plate small { display: block; font-family: -apple-system, "PingFang SC", sans-serif; font-size: .66em; opacity: .8; margin-top: .15em; }
+.kc-plate::before, .kc-plate::after { content: ''; position: absolute; top: 12%; width: .32em; height: .32em; border-radius: 50%; background: #A8835F; }
+.kc-plate::before { left: .35em; } .kc-plate::after { right: .35em; }
+.kc-plate.hov { transform: translateX(-50%) translateZ(1px) scale(1.05); }
+.kc-plate .mail { position: absolute; right: -.7em; top: -.7em; min-width: 1.5em; height: 1.5em; border-radius: .75em; background: #E8625A; color: #fff; font-size: .62em;
+  display: none; align-items: center; justify-content: center; font-family: -apple-system, sans-serif; padding: 0 .3em; }
+.kc-plate.has-mail .mail { display: flex; }
+/* 把手：两扇门中间各一个 */
+.kc-knob {
+  position: absolute; top: 54%; width: 9.5%; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF, #F0E8E3 55%, #D6C9C2);
+  box-shadow: 0 3px 8px rgba(110,85,80,.28), inset 0 -2px 3px rgba(120,95,90,.16);
+}
+.kc-leaf.l .front .kc-knob { right: 5%; } .kc-leaf.r .front .kc-knob { left: 5%; }
+.kc-leaf.l .back .kc-knob { left: 5%; } .kc-leaf.r .back .kc-knob { right: 5%; }
+.kc-knob b { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--kc, #E6DAD3); box-shadow: 0 0 6px var(--kc, transparent); transition: background .6s, box-shadow .6s; }
+
+/* 转盘：鼠标移到把手上，出现四颗宝石 —— 每一颗通向不同的地方 */
+.kc-dial { position: absolute; z-index: 8; left: 50%; top: 54%; width: 21%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.kc-gem {
+  position: absolute; width: 24%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; cursor: pointer;
+  opacity: 0; transform: scale(.3); transition: opacity .3s, transform .35s cubic-bezier(.3,1.6,.5,1);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 3px 10px rgba(60,50,80,.25);
+}
+.kc-gem::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); transform: translate(-18%, -18%); }
+.kc-gem.room { background: radial-gradient(circle at 35% 30%, #FFE2BF, #F2A65A); left: 38%; top: 0%; }
+.kc-gem.study { background: radial-gradient(circle at 35% 30%, #DDF3D4, #7DBF83); left: 76%; top: 38%; }
+.kc-gem.sky { background: radial-gradient(circle at 35% 30%, #F0E6FF, #B497E8); left: 38%; top: 76%; }
+.kc-gem.roof { background: radial-gradient(circle at 35% 30%, #FFE0EA, #EE8FB0); left: 0%; top: 38%; }
+.kc-dial.show .kc-gem { opacity: 1; transform: scale(1); pointer-events: auto; }
+.kc-dial.show .kc-gem.hov { transform: scale(1.2); }
+.kc-gem.current { box-shadow: 0 0 0 2px #fff, 0 0 12px 3px rgba(255,255,255,.8); }
+
+/* ---------- 状态小卡片：浮在窗框上沿正中 ---------- */
+.kc-status {
+  position: absolute; left: 50%; top: 10.1%; z-index: 12; display: flex; gap: .55em; align-items: center; max-width: 44%; white-space: nowrap; translate: -50% -50%;
+  padding: .35em .9em .35em .4em; border-radius: 1.1em; background: rgba(252,250,254,.96);
+  box-shadow: 0 4px 16px rgba(80,80,110,.16); border: 1px solid rgba(255,255,255,.9);
+  opacity: 0; transform: translateY(-4px) scale(.96); transition: opacity .5s, transform .5s cubic-bezier(.3,1.4,.5,1); pointer-events: none;
+}
+.kc-status.show { opacity: 1; transform: none; }
+.kc-status .ic { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; background: #EEEAF2; display: flex; align-items: center; justify-content: center; }
+.kc-status.pulse .ic { animation: kcPulse 1.1s ease 2; }
+@keyframes kcPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+.kc-status .t1 { font-weight: 500; font-size: .88em; overflow: hidden; text-overflow: ellipsis; }
+.kc-status .t2 { font-size: .72em; color: var(--soft); margin-top: .05em; overflow: hidden; text-overflow: ellipsis; }
+.kc-status > div:last-child { min-width: 0; }
+
+/* ---------- 特效层 ---------- */
+.kc-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+.kc-say { position: absolute; z-index: 16; pointer-events: none; color: #8C7B74; font-weight: 600; font-size: 1.4em; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.kc-caption {
+  position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); z-index: 17; max-width: 80%; padding: .5em 1.1em; border-radius: 1.2em;
+  background: rgba(30,28,60,.42); color: #fff; font-size: 1em; text-align: center; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; letter-spacing: .05em; opacity: 0; transition: opacity 1s; pointer-events: none;
+}
+.kc-caption.show { opacity: 1; }
+.kc-bar {
+  position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); z-index: 30; display: flex; gap: .5em; padding: .45em; border-radius: 1.2em;
+  background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(60,50,90,.25);
+}
+
+/* ========================= 卡片（门前展开的小纸片） ========================= */
+.kc-card {
+  position: absolute; z-index: 40; left: 50%; top: 50%; width: min(62%, 34em); max-height: 92%; display: flex; flex-direction: column;
+  transform: translate(-50%, -50%); border-radius: 1.4em; overflow: hidden;
+  background: linear-gradient(170deg, rgba(253,251,248,.97), rgba(246,242,250,.97));
+  box-shadow: 0 18px 50px rgba(50,40,80,.3), 0 0 0 1px rgba(255,255,255,.8) inset;
+}
+.kc-card canvas.amb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.kc-card .inner { position: relative; z-index: 1; overflow-y: auto; padding: 1.1em 1.2em 1em; }
+.kc-card h2 { font-size: 1.2em; font-weight: 500; letter-spacing: .12em; color: #6E6A86; margin-bottom: .25em; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; }
+.kc-card .lead { font-size: .85em; color: var(--soft); line-height: 1.6; margin-bottom: .8em; }
+.kc-card .x { position: absolute; right: .7em; top: .6em; z-index: 3; width: 1.9em; height: 1.9em; border-radius: 50%; background: rgba(240,238,246,.9); color: #8A8797; font-size: .95em; }
+.kc-sec { background: rgba(247,246,250,.85); border-radius: 1em; padding: .8em .9em; margin-bottom: .65em; }
+.kc-sec h3 { font-size: .92em; font-weight: 500; margin-bottom: .45em; display: flex; align-items: center; gap: .4em; }
+.kc-sec p { font-size: .8em; color: #7E7B8E; line-height: 1.65; }
+.kc-field { display: flex; align-items: center; gap: .6em; margin: .4em 0; font-size: .85em; }
+.kc-field > label { flex: none; width: 5.2em; color: #6B6878; }
+.kc-in { flex: 1; min-width: 0; width: 100%; padding: .5em .7em; border: 1.5px solid #E4E1EC; border-radius: .8em; background: #fff; font-size: .95em; }
+.kc-in:focus { outline: none; border-color: var(--accent); }
+select.kc-in { padding: .45em .5em; }
+.kc-times { display: flex; align-items: center; gap: .5em; font-size: .85em; }
+.kc-times span { flex: none; white-space: nowrap; color: #6B6878; }
+.kc-btn { padding: .55em 1.1em; border-radius: .9em; border: 1.5px solid #E4E1EC; background: #fff; color: var(--ink); font-size: .9em; transition: all .2s; }
+.kc-btn:hover { border-color: #B7B0D6; background: #F7F6FC; }
+.kc-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.kc-btn.pri:hover { background: #958DCB; }
+.kc-btn.warn { color: #C9534F; border-color: #F3D5D4; }
+.kc-btn.full { width: 100%; }
+.kc-btn:disabled { opacity: .5; cursor: default; }
+.kc-row { display: flex; gap: .5em; } .kc-row > * { flex: 1; }
+.kc-switch { display: flex; align-items: center; justify-content: space-between; gap: .8em; font-size: .82em; color: #6B6878; padding: .2em 0; }
+.kc-switch input { width: 1.2em; height: 1.2em; accent-color: #8E87C4; flex: none; }
+.kc-seg { display: flex; gap: .3em; } .kc-seg button { flex: 1; padding: .4em 0; border-radius: .7em; background: #fff; border: 1.5px solid #E4E1EC; font-size: .85em; }
+.kc-seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.kc-note { font-size: .75em; color: #9A97AA; line-height: 1.6; margin-top: .35em; }
+.kc-dot { display: inline-block; width: .55em; height: .55em; border-radius: 50%; margin-right: .4em; background: #C9C6D6; vertical-align: .05em; }
+.kc-dot.on { background: #7BC79A; box-shadow: 0 0 0 3px rgba(123,199,154,.25); }
+.kc-big { display: block; width: 100%; margin-top: .6em; padding: .75em; border-radius: 1.2em; color: #fff; font-size: 1.05em; letter-spacing: .4em;
+  background: linear-gradient(135deg, #B3ACDD, #8E87C4); box-shadow: 0 8px 20px rgba(142,135,196,.35); font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; }
+.kc-saved { font-size: .75em; color: #7BC79A; opacity: 0; transition: opacity .3s; margin-left: .5em; }
+.kc-saved.show { opacity: 1; }
+.kc-meet { text-align: center; padding: .6em 0; }
+.kc-meet .name { font-size: 1.3em; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; color: #6E6A86; margin: .2em 0 .5em; }
+.kc-wait { display: inline-flex; gap: .3em; margin-left: .3em; }
+.kc-wait i { width: .4em; height: .4em; border-radius: 50%; background: var(--accent); animation: kcWait 1.2s ease-in-out infinite; }
+.kc-wait i:nth-child(2) { animation-delay: .2s; } .kc-wait i:nth-child(3) { animation-delay: .4s; }
+@keyframes kcWait { 0%,100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-30%); } }
+
+/* 信箱卡片 */
+.kc-tabs { display: flex; gap: .3em; margin: .2em 0 .7em; }
+.kc-tabs button { padding: .35em .9em; border-radius: 1em; font-size: .85em; color: #8A8797; background: rgba(240,238,246,.8); }
+.kc-tabs button.on { background: var(--accent); color: #fff; }
+.kc-mlist { display: flex; flex-direction: column; gap: .45em; min-height: 3em; }
+.kc-mitem { display: flex; align-items: center; gap: .7em; padding: .55em .7em; border-radius: .9em; background: rgba(255,255,255,.9); text-align: left; transition: transform .2s, box-shadow .2s; box-shadow: 0 1px 4px rgba(80,70,100,.08); }
+.kc-mitem:hover { transform: translateX(3px); box-shadow: 0 3px 10px rgba(80,70,100,.15); }
+.kc-mitem .ico { flex: none; width: 2.3em; height: 1.6em; border-radius: .25em; position: relative; background: linear-gradient(170deg, #FFFDF8, #F1E6D6); box-shadow: 0 1px 3px rgba(0,0,0,.18); display: flex; align-items: center; justify-content: center; font-size: .9em; }
+.kc-mitem .ico.letter::after { content: ''; position: absolute; left: 50%; top: 50%; width: .55em; height: .55em; border-radius: 50%; transform: translate(-50%, -50%); background: var(--seal, #D9534F); }
+.kc-mitem .ico.knock, .kc-mitem .ico.jar { background: #F2EEF9; box-shadow: none; }
+.kc-mitem .t { flex: 1; min-width: 0; font-size: .85em; }
+.kc-mitem .t small { display: block; color: #9A97AA; font-size: .82em; margin-top: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kc-mitem .new { flex: none; width: .5em; height: .5em; border-radius: 50%; background: #E0524D; box-shadow: 0 0 0 3px rgba(224,82,77,.18); }
+.kc-mempty { text-align: center; color: #A5A2B5; font-size: .85em; padding: 1.2em 0; }
+
+/* 拆信 */
+.kc-letter { position: absolute; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.kc-env { position: relative; width: 52%; aspect-ratio: 1.6; perspective: 600px; }
+.kc-env .body { position: absolute; inset: 0; border-radius: .35em; background: linear-gradient(170deg, #FBF3E8, #EEDFCB); box-shadow: 0 10px 30px rgba(60,40,30,.3); z-index: 3;
+  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%); }
+.kc-env .back { position: absolute; inset: 0; border-radius: .35em; background: #E7D5BF; z-index: 1; }
+.kc-env .flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; transform-origin: 50% 0; z-index: 4; background: linear-gradient(180deg, #F5E9DA, #E9D8C2);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transition: transform .7s ease, z-index 0s .35s; }
+.kc-env .seal { position: absolute; left: 50%; top: 44%; width: 15%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); z-index: 5;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.5), var(--seal, #D9534F) 45%); box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: opacity .3s; }
+.kc-env.opened .flap { transform: rotateX(180deg); z-index: 0; }
+.kc-env.opened .seal { opacity: 0; }
+.kc-paper {
+  position: absolute; left: 7%; right: 7%; top: 8%; height: 84%; z-index: 2; border-radius: .3em; padding: 1em 1.2em; overflow: hidden;
+  background: repeating-linear-gradient(180deg, #FFFDF9 0, #FFFDF9 1.55em, #EDE5DA 1.55em, #EDE5DA calc(1.55em + 1px));
+  color: #5A4A3E; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 1.05em; line-height: 1.55em; transition: transform .9s cubic-bezier(.3,.9,.3,1);
+}
+.kc-letter.read .kc-paper { transform: translateY(-62%); }
+.kc-readcard {
+  position: absolute; left: 50%; top: 50%; width: 76%; max-height: 86%; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 46; overflow-y: auto;
+  padding: 1.4em 1.5em 1.1em; border-radius: .5em; box-shadow: 0 18px 50px rgba(60,40,30,.32);
+  background: repeating-linear-gradient(180deg, #FFFDF9 0, #FFFDF9 1.7em, #EDE5DA 1.7em, #EDE5DA calc(1.7em + 1px));
+  color: #5A4A3E; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 1.12em; line-height: 1.7em; transition: transform .7s cubic-bezier(.3,1.3,.5,1), opacity .5s;
+}
+.kc-readcard.show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.kc-readcard .txt { white-space: pre-wrap; word-break: break-word; }
+.kc-readcard .from { text-align: right; margin-top: .6em; font-size: .9em; color: #8A7560; }
+.kc-readcard .when { font-family: -apple-system, "PingFang SC", sans-serif; font-size: .7em; color: #A8998A; margin-bottom: .4em; }
+.kc-readcard .ok { display: block; margin: .9em auto 0; padding: .4em 1.4em; border-radius: 1em; background: #F1E6D6; color: #7A6450; font-family: -apple-system, "PingFang SC", sans-serif; font-size: .75em; }
+
+/* 写信 */
+.kc-write textarea {
+  width: 100%; min-height: 8.5em; resize: none; border: none; outline: none; padding: .3em .2em;
+  background: repeating-linear-gradient(180deg, transparent 0, transparent 1.65em, #E7DED2 1.65em, #E7DED2 calc(1.65em + 1px));
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 1.05em; line-height: 1.65em; color: #5A4A3E;
+}
+.kc-write .paper { background: #FFFDF9; border-radius: .6em; padding: .6em .8em; box-shadow: inset 0 0 0 1px #F0E7DC; }
+.kc-seals { display: flex; gap: .5em; align-items: center; font-size: .8em; color: #8A8797; margin: .6em 0; }
+.kc-seals button { width: 1.6em; height: 1.6em; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.kc-seals button.on { transform: scale(1.25); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+.kc-count { font-size: .75em; color: #A5A2B5; text-align: right; }
+.kc-chips { display: flex; flex-wrap: wrap; gap: .35em; margin: .5em 0; }
+.kc-chips button { padding: .3em .8em; border-radius: 1em; background: #F2EEF9; color: #6E6A86; font-size: .8em; }
+.kc-chips button:hover { background: #E6DFF6; }
+
+/* ========================= 躲到角落 =========================
+   所有东西都贴着右下角、用固定的大小：窗口是 150×150 时刚好，窗口没能缩小时看山也不会变得巨大 */
+.kc-corner { position: fixed; inset: 0; overflow: hidden; }
+.kc-corner .peek { position: absolute; right: 0; bottom: 0; width: min(96%, 144px); aspect-ratio: 1; cursor: pointer;
+  transform: translateX(36%) rotate(-4deg); transform-origin: 80% 100%; transition: transform .5s cubic-bezier(.3,1.5,.5,1); }
+.kc-corner .peek.hov { transform: translateX(10%) rotate(0deg); }
+.kc-corner .peek img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kc-corner .mini-door { position: absolute; right: 12px; bottom: 12px; width: min(56%, 82px); aspect-ratio: .82; border-radius: 16%; cursor: pointer;
+  background: linear-gradient(160deg, #F6F0EC, #E3D8D2); box-shadow: 0 6px 16px rgba(60,40,60,.3), inset 0 2px 0 #fff; transition: transform .3s; }
+.kc-corner .mini-door.hov { transform: translateY(-4px); }
+.kc-corner .mini-door::after { content: ''; position: absolute; right: 10%; top: 48%; width: 14%; aspect-ratio: 1; border-radius: 50%; background: var(--theirs); box-shadow: 0 0 6px var(--theirs); }
+.kc-corner .cb { position: absolute; right: 8px; bottom: min(80%, 122px); padding: .25em .6em; border-radius: .8em; background: rgba(255,255,255,.95); font-size: 11px; color: #6E6A86;
+  opacity: 0; transition: opacity .3s; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15); pointer-events: none; }
+.kc-corner .peek.hov ~ .cb, .kc-corner .mini-door.hov ~ .cb, .kc-corner .cb.show { opacity: 1; }
+.kc-corner .mail-dot { position: absolute; right: min(66%, 100px); bottom: min(60%, 90px); font-size: 18px; animation: kcEnvBob 2s ease-in-out infinite; pointer-events: none; }
+
+/* ========================= 网页版主页 ========================= */
+.kc-home { position: relative; z-index: 1; width: 100%; max-width: 620px; margin: 0 auto; padding: 40px 20px 60px; text-align: center; }
+.kc-home h1 { font-size: 30px; font-weight: 300; letter-spacing: 12px; margin-left: 12px; color: #6E6A86; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; }
+.kc-home .sub { color: #9894A8; margin: 8px 0 22px; letter-spacing: 1px; font-size: 14px; }
+.kc-home .pv { width: 100%; max-width: 520px; margin: 0 auto 10px; }
+.kc-home button.open { margin-top: 14px; padding: 14px 54px; border-radius: 30px; color: #fff; font-size: 18px; letter-spacing: 8px;
+  background: linear-gradient(135deg, #B3ACDD, #8E87C4); box-shadow: 0 10px 26px rgba(142,135,196,.4); font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; }
+.kc-home button.open.soft { background: #fff; color: #8E87C4; box-shadow: none; border: 2px solid #DEDAF0; }
+.kc-home .hint { margin-top: 14px; font-size: 12.5px; color: #9894A8; line-height: 1.8; }
+.kc-home .hint a { color: #8E87C4; }
+#home-amb { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.kc-toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3000; background: rgba(76,79,92,.94); color: #fff; padding: 8px 16px; border-radius: 18px; font-size: 13px; max-width: 92%; text-align: center; transition: opacity .3s; }
+.kc-test-badge { position: fixed; left: 10px; top: 10px; z-index: 50; padding: 3px 10px; border-radius: 10px; background: #FFF1C9; color: #8A6D1F; font-size: 12px; }
+
+/* 网页内的小窗（本地测试 / 不支持桌面浮窗时） */
+.kc-float { position: fixed; right: 20px; bottom: 20px; z-index: 900; width: 520px; border-radius: 16px; background: radial-gradient(ellipse at 30% 20%, #F1EEF8, #C9D0E2); box-shadow: 0 18px 50px rgba(40,40,70,.3); }
+.kc-float-bar { height: 22px; cursor: move; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #8A87A0; letter-spacing: 1px; background: rgba(255,255,255,.5); border-radius: 16px 16px 0 0; touch-action: none; }
+
+/* ========================= 窗口本身（浮窗 / 桌面版） ========================= */
+.kc-win { margin: 0; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.kc-win .kc-scene { width: min(100vw, calc(100vh * 866 / 591)); }
+html.app, html.app body, html.app .kc-win { background: transparent !important; }
+
+/* ========================= 2.0 补充 ========================= */
+/* 卡片打开时，窗前蒙一层薄纱（点纱就收起卡片） */
+.kc-veil { position: absolute; inset: 0; z-index: 35; background: radial-gradient(ellipse at 50% 45%, rgba(250,246,255,.18), rgba(70,60,100,.14)); }
+.kc-card.kc-onb .inner { padding-top: 1.3em; }
+.kc-sec h3 small { font-size: .75em; color: #A5A2B5; font-weight: 400; }
+details.kc-more { margin: .3em 0 .1em; font-size: .85em; }
+details.kc-more summary { cursor: pointer; color: #8E87C4; font-size: .92em; list-style: none; }
+details.kc-more summary::before { content: '▸ '; }
+details.kc-more[open] summary::before { content: '▾ '; }
+.kc-wrow { align-items: center; } .kc-wrow > * { flex: none; } .kc-wrow .kc-count { margin-left: auto; }
+
+/* TA 的小屋：上沿挂一块小牌子 */
+.kc-place-tag { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); z-index: 5; padding: .25em .85em; border-radius: 1em;
+  background: rgba(255,255,255,.78); color: #5F6E8E; font-size: .78em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .6s .3s; }
+.kc-place-tag.show { opacity: 1; }
+
+/* 飞向信箱的信封 / 星光瓶 */
+.kc-flyenv { position: absolute; z-index: 50; width: 3.4em; aspect-ratio: 1.6; border-radius: .22em; pointer-events: none;
+  background: linear-gradient(170deg, #FBF3E8, #EEDFCB); box-shadow: 0 4px 12px rgba(60,40,30,.28); }
+.kc-flyenv::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, transparent 49%, rgba(170,140,110,.35) 50%, transparent 52%), linear-gradient(20deg, transparent 49%, rgba(170,140,110,.35) 50%, transparent 52%); }
+.kc-flyenv::after { content: ''; position: absolute; left: 50%; top: 48%; width: 22%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--seal, #D9534F); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.kc-flyjar { position: absolute; z-index: 50; width: 2.2em; aspect-ratio: .78; pointer-events: none; border-radius: 22% 22% 30% 30% / 14% 14% 26% 26%;
+  background: linear-gradient(100deg, rgba(255,255,255,.75), rgba(230,214,255,.6) 45%, rgba(255,255,255,.7)); border: 1.5px solid #fff; box-shadow: 0 0 14px 4px rgba(230,214,255,.8); }
+.kc-flyjar::before { content: ''; position: absolute; left: 14%; right: 14%; top: -12%; height: 14%; border-radius: 3px; background: #C49F7A; }
+.kc-openjar { position: absolute; left: 50%; top: 52%; z-index: 44; width: 11%; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 16px rgba(80,60,120,.35)); }
+
+/* 拆信时的小提示 */
+.kc-letter { flex-direction: column; gap: .8em; }
+.kc-env { cursor: pointer; }
+.kc-env-hint { color: #fff; font-size: .82em; letter-spacing: .1em; text-shadow: 0 1px 4px rgba(60,40,60,.5); min-height: 1.2em; animation: kcBreath 2.4s ease-in-out infinite; }
+@keyframes kcBreath { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* 网页主页 */
+.kc-home .pv { border-radius: 18px; }
+.kc-home-st { margin-top: 6px; font-size: 15px; color: #6E6A86; min-height: 2.6em; line-height: 1.5; }
+.kc-home-st small { display: block; font-size: 12.5px; color: #9894A8; }
+
+/* 网页里的小窗 */
+.kc-float-body { position: relative; }
+.kc-float .kc-corner { position: absolute; top: 22px; border-radius: 0 0 16px 16px; }
+.kc-float.mini { width: 170px !important; height: 192px; }
+.kc-float.mini .kc-float-body { height: 170px; }
+
+/* 躲到角落时，窗口本身是透明的 */
+html.app .kc-corner { background: transparent; }
+
+/* ========================= 3.0 补充 ========================= */
+.kc-styles { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4em; margin-top: .3em; }
+.kc-styles button { border-radius: .5em; overflow: hidden; aspect-ratio: 2.2; position: relative; box-shadow: 0 0 0 2px transparent; transition: box-shadow .2s, transform .2s; }
+.kc-styles button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kc-styles button span { position: absolute; left: 0; right: 0; bottom: 0; font-size: .62em; color: #fff; background: linear-gradient(0deg, rgba(0,0,0,.45), transparent); padding: .2em 0 .15em; }
+.kc-styles button.on { box-shadow: 0 0 0 2px var(--accent); transform: translateY(-1px); }
+.kc-know { display: flex; flex-direction: column; gap: .5em; max-height: 16em; overflow-y: auto; margin: .4em 0; }
+.kc-kitem { padding: .6em .75em; border-radius: .8em; background: #fff; box-shadow: 0 1px 4px rgba(80,70,100,.08); font-size: .86em; line-height: 1.55; }
+.kc-kitem b { display: block; font-size: 1.02em; margin-bottom: .15em; }
+.kc-kitem .meta { display: flex; gap: .6em; align-items: center; flex-wrap: wrap; margin-top: .35em; font-size: .82em; color: var(--soft); }
+.kc-kitem .meta a, .kc-link { color: #7C6FD0; cursor: pointer; text-decoration: none; border-bottom: 1px dashed #B9B0EA; }
+.kc-kitem .meta button { padding: .1em .55em; border-radius: 1em; background: #F2F0F8; color: #6E6A86; font-size: 1em; }
+.kc-kitem .meta button.on { background: #FFE3EA; color: #D4607E; }
+.kc-diary { max-height: 15em; overflow-y: auto; font-size: .82em; line-height: 1.6; margin: .4em 0; padding: .5em .7em; border-radius: .7em; background: #fff; }
+.kc-diary .day { font-weight: 600; color: #8E87C4; margin-top: .4em; }
+.kc-diary .row { color: #5C5A6A; } .kc-diary .row i { font-style: normal; color: #A5A2B5; margin-right: .4em; }
+
+/* 和图片一起移动的一层：屋里可以点的东西都放在这里，位置按整张图的比例算 */
+.kc-hl { position: absolute; inset: -2%; z-index: 2; pointer-events: none; transform: translate(calc(var(--px) * -.8%), calc(var(--py) * -.6%)); transition: transform .9s ease-out; }
+.kc-hl > * { pointer-events: none; }
+.kc-room.dest-room .kc-place.room .kc-hl > *, .kc-room.dest-study .kc-place.study .kc-hl > *, .kc-room.dest-roof .kc-place.roof .kc-hl > * { pointer-events: auto; }
+.kc-spot.art > .env, .kc-spot.art > .jarobj { display: none; }
+.kc-plank.off { display: none; }
+.kc-half-name { z-index: 5; }
+.kc-place.room, .kc-place.roof { cursor: default; }
+.kc-win .kc-scene { width: min(100vw, calc(100vh * 142 / 62)); }
+.kc-plate .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kc-plate.ta { background: linear-gradient(170deg, #C9D8EE, #A9BFDE); color: #44597A; }
+.kc-plate.ta::before, .kc-plate.ta::after { background: #8199BD; }
+.kc-leaf .face.front .kc-knob { cursor: pointer; }
+.kc-knob.hov { filter: brightness(1.04); transform: translateY(-50%) scale(1.08); }
+.kc-ripple-tip { position: absolute; z-index: 16; pointer-events: none; }
+.kc-know-card .big { font-size: 1.05em; line-height: 1.7; color: #5C5A6A; margin: .3em 0 .6em; }
+.kc-know-card h3.t { font-size: 1.05em; font-weight: 600; color: #6E6A86; margin-bottom: .2em; }
+.kc-interests { width: 100%; min-height: 4.5em; resize: vertical; border: 1.5px solid #E4E1EC; border-radius: .8em; padding: .5em .7em; font-size: .9em; background: #fff; }
+.kc-interests:focus { outline: none; border-color: var(--accent); }
+/* 窗户比较扁：第一次挂门牌时，"推开门"按钮一直贴在卡片底部 */
+.kc-onb .kc-big { position: sticky; bottom: 0; z-index: 2; margin-top: .4em; }
+.kc-onb .kc-sec { margin-bottom: .5em; }
+.kc-card.kc-onb { max-height: 97%; }
+.kc-onb .kc-big { padding: .5em; font-size: .98em; }
+.kc-onb .lead { margin-bottom: .5em; }
+
+/* 打开卡片时不再铺一层带颜色的纱（透明窗口里会显出一个矩形），只把窗户轻轻虚化 */
+.kc-veil { background: transparent !important; }
+/* 星空里，看山坐在右下角的小山坡上看星星 */
+
+/* ========================= 3.1 补充 ========================= */
+/* 架子上的信和星光瓶：所有房间同一套画法，颜色跟着房间走，晚上跟着暗下来 */
+.kc-art { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
+.kc-spot.art > .kc-art { display: none; }
+.kc-spot .env, .kc-spot .jarobj { display: none; }
+.jar-art .lights circle { animation: kcTwinkle 3.2s ease-in-out infinite; }
+.jar-art .lights circle:nth-child(4n+1), .jar-art .lights circle:nth-child(4n+2) { animation-delay: -1.3s; }
+.jar-art .lights circle:nth-child(3n) { animation-delay: -2.2s; }
+@keyframes kcTwinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+.jar-art .halo { opacity: .55; transition: opacity 2s; }
+.kc-place.room[data-t="night"] .jar-art .halo { opacity: 1; }
+.kc-place.room[data-t="night"] .kc-hl .kc-art, .kc-place.room[data-t="night"] .kc-plank { filter: brightness(.74) saturate(.92); }
+.kc-place.room[data-t="night"] .kc-hl .jar-art { filter: brightness(.95) drop-shadow(0 0 .5cqw rgba(255,200,110,.55)); }
+.kc-plank { height: 1.9%; border-radius: .25cqw; background: linear-gradient(180deg, #DDBE98, #C29C74 70%, #A98260); box-shadow: 0 .35cqw .5cqw rgba(80,55,35,.28), inset 0 .1cqw 0 rgba(255,255,255,.4); }
+.kc-plank::before, .kc-plank::after { content: ''; position: absolute; top: 100%; width: 5%; height: 160%; background: inherit; filter: brightness(.86); border-radius: 0 0 .3cqw .3cqw; clip-path: polygon(0 0, 100% 0, 100% 30%, 15% 100%, 0 100%); }
+.kc-plank::before { left: 12%; } .kc-plank::after { right: 12%; transform: scaleX(-1); }
+.kc-plank[data-wood="forest"] { background: linear-gradient(180deg, #BE915F, #9E7249 70%, #835C3A); }
+.kc-plank[data-wood="sea"] { background: linear-gradient(180deg, #F7F4EE, #E2DDD3 70%, #CFC8BB); }
+.kc-plank[data-wood="wa"] { background: linear-gradient(180deg, #DDB98E, #C39869 70%, #A87D52); }
+.kc-spot.letters .badge { right: 0; top: 4%; }
+
+/* 小书房：专注时钟 */
+.clock-art .ring { transition: stroke-dashoffset 1s linear; }
+.kc-spot.clock.on .clock-art { filter: drop-shadow(0 0 .45cqw rgba(242,166,90,.75)); }
+
+/* 房间以外的地方收到信 / 星光瓶：飘在你左手边，点开就看 */
+.kc-gift { position: absolute; left: 7%; bottom: 20%; width: 7.5%; aspect-ratio: .8; z-index: 4; cursor: pointer; opacity: 0; transform: translateY(10px) scale(.6); pointer-events: none;
+  transition: opacity .5s, transform .5s cubic-bezier(.3,1.5,.5,1); }
+.kc-gift.show { opacity: 1; transform: none; pointer-events: auto; animation: kcGiftBob 2.6s ease-in-out infinite .5s; }
+.kc-gift::before { content: ''; position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,236,190,.75), rgba(255,236,190,0)); animation: kcGlow 1.8s ease-in-out infinite; }
+.kc-gift > div { position: absolute; inset: 0; display: none; }
+.kc-gift.letter .g-env, .kc-gift.jar .g-jar { display: block; }
+.kc-gift.letter { aspect-ratio: 1.3; }
+.kc-gift.hov { transform: scale(1.1); }
+@keyframes kcGiftBob { 0%,100% { translate: 0 0; } 50% { translate: 0 -8%; } }
+
+/* 窗户下沿的两个专注小标签：左边是我，右边是 TA */
+.kc-focus { position: absolute; z-index: 9; bottom: 1.3%; display: flex; align-items: center; gap: .3em; padding: .12em .6em .12em .4em; border-radius: 1em; font-size: .72em;
+  background: rgba(255,250,244,.96); color: #8A5A3C; box-shadow: 0 .15cqw .5cqw rgba(110,80,60,.22); white-space: nowrap; opacity: 0; transform: translateY(30%); transition: opacity .4s, transform .4s; pointer-events: none; font-variant-numeric: tabular-nums; }
+.kc-focus.show { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
+.kc-focus.me { left: 18%; } .kc-focus.ta { right: 18%; color: #4F6890; }
+.kc-focus i { font-style: normal; }
+.kc-focus-card .big { font-size: 2.6em; text-align: center; font-variant-numeric: tabular-nums; color: #8A5A3C; letter-spacing: .04em; margin: .1em 0; font-family: -apple-system, "PingFang SC", sans-serif; }
+.kc-focus-card .topic { text-align: center; color: #8A8797; font-size: .9em; margin-bottom: .6em; }
+.kc-focus-card .kc-seg button { font-size: .9em; padding: .5em 0; }
+.jar-art .warm { animation: kcBreath 3.6s ease-in-out infinite; }
+.kc-gift { width: 8.5%; bottom: 18%; }
+.kc-gift::before { inset: -45%; background: radial-gradient(closest-side, rgba(255,240,205,.95), rgba(255,228,170,.55) 45%, rgba(255,228,170,0)); }
+.kc-gift > div { filter: drop-shadow(0 .3cqw .5cqw rgba(80,55,35,.3)); }
+.kc-field .kc-seg { flex: 1; }
+.kc-focus-card .kc-seg button { white-space: nowrap; font-size: .85em; }
+/* 设置里的分段按钮：铺满一行，更大、更好点 */
+.kc-field .kc-seg { flex: 1; gap: .4em; }
+.kc-seg button { flex: 1; min-height: 2.3em; padding: .45em .6em; font-size: .92em; border-radius: .8em; color: #6B6878; transition: background .2s, border-color .2s, box-shadow .2s; }
+.kc-seg button:hover { border-color: #C9C2E6; background: #F7F6FC; }
+.kc-seg button.on { color: #fff; box-shadow: 0 .25em .7em rgba(142,135,196,.35); }
+.kc-seg button.on:hover { background: var(--accent); }
+
+/* ========================= 3.0.5 ========================= */
+/* TA 不在窗前时，TA 那扇门关着（我的门照样开着），点它就是敲门 */
+.kc-doors.open.ta-shut .kc-leaf.r { transform: rotateY(0deg); }
+.kc-doors.open.ta-shut .kc-leaf.r .shade { opacity: 0; }
+
+/* 躲到角落：在屏幕右边时看山朝左，在左边时朝右；可以拖着换位置 */
+.kc-corner .peek { touch-action: none; }
+.kc-corner.side-r .peek img { transform: scaleX(-1); }
+.kc-corner.side-l .peek { right: auto; left: 0; transform: translateX(-36%) rotate(4deg); transform-origin: 20% 100%; }
+.kc-corner.side-l .peek.hov { transform: translateX(-10%) rotate(0deg); }
+.kc-corner.side-l .cb { right: auto; left: 8px; }
+.kc-corner.side-l .mail-dot { right: auto; left: min(66%, 100px); }
+.kc-corner .peek.dragging { cursor: grabbing; }
+
+/* 看穿窗户（开发者选项）：鼠标停住，窗户在鼠标周围慢慢变透明 */
+.kc-scene.seeing {
+  -webkit-mask-image: radial-gradient(circle var(--sr, 0px) at var(--sx, 50%) var(--sy, 50%), rgba(0,0,0,.04) 0, rgba(0,0,0,.04) 52%, rgba(0,0,0,.6) 80%, #000 100%);
+          mask-image: radial-gradient(circle var(--sr, 0px) at var(--sx, 50%) var(--sy, 50%), rgba(0,0,0,.04) 0, rgba(0,0,0,.04) 52%, rgba(0,0,0,.6) 80%, #000 100%);
+}
+.kc-lens { position: fixed; z-index: 99; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .3s;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55), inset 0 0 18px rgba(255,255,255,.35), 0 0 22px rgba(255,255,255,.25); }
+.kc-lens.show { opacity: 1; }
+.kc-dev-row { display: flex; align-items: flex-start; gap: .7em; padding: .45em 0; cursor: pointer; }
+.kc-dev-row input { margin-top: .25em; width: 1.1em; height: 1.1em; accent-color: var(--accent); flex: none; }
+.kc-dev-row b { display: block; font-weight: 600; color: #5C5A6A; font-size: .95em; }
+.kc-dev-row span { font-size: .84em; color: #8A8797; line-height: 1.5; }
+
+/* 各场景视觉大小与避让微调：统一视觉体量，书房避开书架/时钟热区，星空避开左下角提示字 */
+.kc-room.dest-room .kc-actor { height: 62%; bottom: -3%; }
+.kc-room.dest-study .kc-actor { height: 58%; bottom: 1%; }
+.kc-room.dest-roof .kc-actor { height: 58%; bottom: 0%; }
+.kc-room.dest-sky .kc-actor { height: 54%; bottom: 4%; }
